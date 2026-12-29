@@ -6,7 +6,7 @@ import {
   RotateCcw,
   Volume2,
 } from 'lucide-react';
-import { normalizeSyllable } from '../data/ptPtCurriculum';
+import { ALL_WORDS, normalizeSyllable } from '../data/ptPtCurriculum';
 import { LetterData, SceneHotspot, WordItem } from '../types/literacy';
 import {
   playChime,
@@ -74,7 +74,8 @@ export const InteractiveScene: React.FC<InteractiveSceneProps> = ({
     readWordIds.includes(wordId) || exploredWords.includes(wordId);
 
   const findWordForSpot = (spot: SceneHotspot): WordItem | undefined =>
-    letter.words.find((w) => w.id === spot.wordId);
+    letter.words.find((w) => w.id === spot.wordId) ??
+    ALL_WORDS.find((w) => w.id === spot.wordId);
 
   const markWordAsRead = (spot: SceneHotspot) => {
     setReadWordIds((prev) => (prev.includes(spot.wordId) ? prev : [...prev, spot.wordId]));
@@ -522,6 +523,8 @@ export const InteractiveScene: React.FC<InteractiveSceneProps> = ({
                           matchedWord.syllables.length > 1 &&
                           index === (matchedWord.stressIndex ?? 0);
                         const spokenSyl = matchedWord.syllableSpeech?.[index];
+                        const isolatedOverride =
+                          matchedWord.id === 'papa' && index === 0 ? undefined : spokenSyl;
 
                         return (
                           <button
@@ -529,12 +532,12 @@ export const InteractiveScene: React.FC<InteractiveSceneProps> = ({
                             type="button"
                             onClick={() => {
                               playChime('tap');
-                              speakSyllablePt(syl, slowMode, 'open', spokenSyl);
+                              speakSyllablePt(syl, slowMode, 'open', isolatedOverride);
                             }}
                             title={
                               isStressed
                                 ? `Sílaba tónica (lê-se "${spokenSyl || syl}")`
-                                : `Ouvir sílaba (lê-se "${spokenSyl || syl}")`
+                                : `Ouvir sílaba isolada ("${isolatedOverride || 'pá'}")`
                             }
                             className={`relative px-3 py-1.5 rounded-lg text-lg font-display font-bold border transition-colors cursor-pointer ${
                               isHighlighted

@@ -54,39 +54,32 @@ function buildStylePrompt(kind: string, slow: boolean, rawText = ''): string {
     /\bpote\b/i.test(rawText)
       ? 'Na palavra "pote", pronuncia /ˈpɔtɨ/: a primeira sílaba ("po") é aberta /pɔ/ (como "pó"), nunca fechada /po/.'
       : '',
+    /(?<![a-zA-ZÀ-ÿ])papá(?![a-zA-ZÀ-ÿ])/i.test(rawText)
+      ? 'Na palavra "papá", pronuncia /pɐˈpa/: a primeira sílaba ("pa") é suave/reduzida /pɐ/ e a segunda sílaba ("pá") é aberta e tónica.'
+      : '',
   ]
     .filter(Boolean)
     .join(' ');
 
-  const strictRule =
-    'Lê exclusivamente e exatamente o texto fornecido, sem acrescentar palavras, explicações, exemplos nem comentários extra. ' +
-    'Usa apenas Português de Portugal (ortografia europeia atual). ';
-
   if (kind === 'syllable') {
     return (
-      'Professora portuguesa do 1.º ano de Lisboa, Portugal (Português Europeu, pt-PT). ' +
-      strictRule +
-      'Pronuncia apenas a sílaba isolada com dicção fónica perfeita de Portugal: ' +
-      'consoantes T e D dentais puros (nunca pronuncies tchi nem dji como no Brasil), ' +
-      'respeita exatamente os acentos agudos (vogal aberta). ' +
+      'Lê em voz alta exatamente esta sílaba em Português Europeu (pt-PT). ' +
+      'Voz feminina clara e pausada. ' +
       speedPart
     );
   }
 
   if (kind === 'phoneme') {
     return (
-      'Professora portuguesa do 1.º ano de Lisboa, Portugal (Português Europeu, pt-PT). ' +
-      strictRule +
-      'Pronuncia apenas o nome e o som da letra à portuguesa (pe, te, éle, de, éme) com doçura e nitidez. ' +
+      'Lê em voz alta exatamente este texto em Português Europeu (pt-PT), uma única vez. ' +
+      'Voz feminina clara e natural. ' +
       speedPart
     );
   }
 
   return (
-    'Professora portuguesa do 1.º ano de Lisboa, Portugal (Português Europeu, pt-PT). ' +
-    strictRule +
-    'Voz calorosa, alegre e clara para crianças, com sotaque autêntico de Portugal (nunca brasileiro). ' +
-    'Mantém a redução vocálica natural de Portugal nas sílabas átonas finais (-o como /u/, -e como /ɨ/). ' +
+    'Lê em voz alta exatamente este texto em Português Europeu (pt-PT). ' +
+    'Voz feminina clara e calorosa, com sotaque de Portugal. ' +
     (wordNotes ? `${wordNotes} ` : '') +
     speedPart
   );
@@ -106,7 +99,12 @@ app.post('/api/tts', async (req, res) => {
       return;
     }
 
-    const cacheKey = `${kind}|${slow ? '1' : '0'}|${rawText}`;
+    if (/^(?:vogal\s+)?[aeiouáéíóú]$/i.test(rawText)) {
+      res.status(200).json({ audioBase64: null, fallback: 'browser' });
+      return;
+    }
+
+    const cacheKey = `v3|${kind}|${slow ? '1' : '0'}|${rawText}`;
     const cached = ttsCache.get(cacheKey);
     if (cached) {
       res.json({ audioBase64: cached, mimeType: 'audio/wav', cached: true });

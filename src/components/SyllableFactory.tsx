@@ -98,7 +98,7 @@ export const SyllableFactory: React.FC<SyllableFactoryProps> = ({
                   type="button"
                   onClick={() => {
                     playChime('tap');
-                    speakSyllablePt(vowel, slowMode);
+                    speakSyllablePt(vowel, slowMode, 'open');
                   }}
                   className="w-20 h-20 rounded-2xl bg-sky-600 text-white font-display text-4xl font-extrabold flex items-center justify-center shadow-sm hover:bg-sky-700 transition-transform active:scale-95 cursor-pointer"
                 >

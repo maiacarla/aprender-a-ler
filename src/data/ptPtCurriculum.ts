@@ -30,8 +30,8 @@ export const PT_CONSONANT_PHONICS: Record<
     familyReadout: 'pá, pé, pi, pó, pu',
   },
   t: {
-    letterName: 'te',
-    phonemePrompt: 'Te. Som de tá.',
+    letterName: 'tê',
+    phonemePrompt: 'Tê. Som de tá.',
     familyReadout: 'tá, té, ti, tó, tu',
   },
   l: {
@@ -40,8 +40,8 @@ export const PT_CONSONANT_PHONICS: Record<
     familyReadout: 'lá, lé, li, ló, lu',
   },
   d: {
-    letterName: 'de',
-    phonemePrompt: 'De. Som de dá.',
+    letterName: 'dê',
+    phonemePrompt: 'Dê. Som de dá.',
     familyReadout: 'dá, dé, di, dó, du',
   },
   m: {
@@ -251,14 +251,15 @@ export const LETTERS_CURRICULUM: Record<LetterId, LetterData> = {
     phoneticSound: 'p',
     articulationTip: 'Junta os dois lábios e abre de repente como uma pipoca: p!',
     accentHex: '#059669',
-    sceneImage: assetUrl('src/assets/images/consoante_p_cenario_1797354282933.jpg'),
-    sceneAlt: 'O papá junto ao pato branco, ao pote de barro e à pipa de madeira.',
+    sceneImage: assetUrl('src/assets/images/consoante_p_cenario_pu_1798559823051.jpg'),
+    sceneAlt: 'O papá junto ao pato branco, ao pote de barro, à pipa de madeira e a um puma simpático no muro.',
     hotspots: [
       { id: 'hs-papa', label: 'papá', syllableHighlight: 'pá', wordId: 'papa', xPercent: 32, yPercent: 45, dropRadiusPercent: 24, speechText: 'papá' },
       { id: 'hs-pe', label: 'pé', syllableHighlight: 'pé', wordId: 'pe', xPercent: 33, yPercent: 82, dropRadiusPercent: 14, speechText: 'pé' },
       { id: 'hs-pato', label: 'pato', syllableHighlight: 'pa', wordId: 'pato', xPercent: 48, yPercent: 72, dropRadiusPercent: 16, speechText: 'pato' },
       { id: 'hs-pote', label: 'pote', syllableHighlight: 'po', wordId: 'pote', xPercent: 63, yPercent: 66, dropRadiusPercent: 16, speechText: 'pote' },
       { id: 'hs-pipa', label: 'pipa', syllableHighlight: 'pi', wordId: 'pipa', xPercent: 80, yPercent: 71, dropRadiusPercent: 16, speechText: 'pipa' },
+      { id: 'hs-puma', label: 'puma', syllableHighlight: 'pu', wordId: 'puma', xPercent: 74, yPercent: 24, dropRadiusPercent: 18, speechText: 'puma' },
     ],
     syllables: ['pa', 'pe', 'pi', 'po', 'pu'],
     words: [
@@ -267,6 +268,7 @@ export const LETTERS_CURRICULUM: Record<LetterId, LetterData> = {
       { id: 'pipa', word: 'pipa', syllables: ['pi', 'pa'], syllableSpeech: ['pi', 'pa'], stressIndex: 0, speechText: 'pipa', svgId: 'pipa', sentence: 'A pipa é do tio.', focusLetter: 'p' },
       { id: 'papa', word: 'papá', syllables: ['pa', 'pá'], syllableSpeech: ['pa', 'pá'], stressIndex: 1, speechText: 'papá', svgId: 'papa', sentence: 'O papá dá a lupa ao pato.', focusLetter: 'p' },
       { id: 'pe', word: 'pé', syllables: ['pé'], syllableSpeech: ['pé'], stressIndex: 0, speechText: 'pé', svgId: 'pe', sentence: 'O pé do pato tapa o tapete.', focusLetter: 'p' },
+      { id: 'puma', word: 'puma', syllables: ['pu', 'ma'], syllableSpeech: ['pu', 'ma'], stressIndex: 0, speechText: 'puma', svgId: 'puma', sentence: 'O puma pula.', focusLetter: 'p' },
     ],
   },
   t: {
@@ -275,7 +277,7 @@ export const LETTERS_CURRICULUM: Record<LetterId, LetterData> = {
     upper: 'T',
     lower: 't',
     namePt: 'Te',
-    speechNamePt: 'te',
+    speechNamePt: 'tê',
     phoneticSound: 't',
     articulationTip: 'Encosta a ponta da língua atrás dos dentes de cima e solta: t!',
     accentHex: '#D97706',
@@ -330,7 +332,7 @@ export const LETTERS_CURRICULUM: Record<LetterId, LetterData> = {
     upper: 'D',
     lower: 'd',
     namePt: 'De',
-    speechNamePt: 'de',
+    speechNamePt: 'dê',
     phoneticSound: 'd',
     articulationTip: 'Põe a língua nos dentes de cima e faz vibrar a voz: d!',
     accentHex: '#0F766E',
@@ -395,6 +397,7 @@ export const SYLLABLE_BUILDER_WORDS: WordItem[] = [
   LETTERS_CURRICULUM.p.words[1], // pote
   LETTERS_CURRICULUM.p.words[2], // pipa
   LETTERS_CURRICULUM.p.words[3], // papá
+  LETTERS_CURRICULUM.p.words[5], // puma
   LETTERS_CURRICULUM.t.words[0], // tatu
   LETTERS_CURRICULUM.t.words[1], // tomate
   LETTERS_CURRICULUM.t.words[2], // tapete
@@ -423,7 +426,10 @@ export const SYLLABLE_EXAMPLES: Record<string, WordItem[]> = {
   pe: [LETTERS_CURRICULUM.p.words[4], LETTERS_CURRICULUM.t.words[2]],
   pi: [LETTERS_CURRICULUM.p.words[2]],
   po: [LETTERS_CURRICULUM.p.words[1]],
-  pu: [{ id: 'pula', word: 'pula', syllables: ['pu', 'la'], syllableSpeech: ['pu', 'la'], stressIndex: 0, speechText: 'pula', svgId: 'pula', sentence: 'O pato pula.', focusLetter: 'p' }],
+  pu: [
+    LETTERS_CURRICULUM.p.words[5],
+    { id: 'pula', word: 'pula', syllables: ['pu', 'la'], syllableSpeech: ['pu', 'la'], stressIndex: 0, speechText: 'pula', svgId: 'pula', sentence: 'O pato pula.', focusLetter: 'p' },
+  ],
   ta: [LETTERS_CURRICULUM.t.words[0], LETTERS_CURRICULUM.t.words[2], LETTERS_CURRICULUM.l.words[2]],
   te: [LETTERS_CURRICULUM.t.words[3], LETTERS_CURRICULUM.t.words[2], LETTERS_CURRICULUM.t.words[1]],
   ti: [LETTERS_CURRICULUM.i.words[1]],

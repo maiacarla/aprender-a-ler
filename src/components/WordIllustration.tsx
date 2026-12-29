@@ -5,6 +5,7 @@ const ASSET_BASE = import.meta.env.BASE_URL.endsWith('/')
   ? import.meta.env.BASE_URL
   : `${import.meta.env.BASE_URL}/`;
 const PE_ILLUSTRATION_URL = `${ASSET_BASE}src/assets/images/palavra_pe_ilustracao_1798557277243.jpg`;
+const PUMA_ILLUSTRATION_URL = `${ASSET_BASE}src/assets/images/palavra_puma_ilustracao_1798559837778.jpg`;
 
 interface WordIllustrationProps {
   id: SvgIllustrationId;
@@ -119,6 +120,15 @@ export const WordIllustration: React.FC<WordIllustrationProps> = ({ id, classNam
         <img
           src={PE_ILLUSTRATION_URL}
           alt="Ilustração de um pé"
+          draggable={false}
+          className={`${className} object-contain rounded-md mix-blend-multiply`}
+        />
+      );
+    case 'puma':
+      return (
+        <img
+          src={PUMA_ILLUSTRATION_URL}
+          alt="Ilustração de um puma"
           draggable={false}
           className={`${className} object-contain rounded-md mix-blend-multiply`}
         />

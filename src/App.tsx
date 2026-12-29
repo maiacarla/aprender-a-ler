@@ -808,8 +808,9 @@ export default function App() {
                   <div className="flex items-start justify-between gap-4">
                     <div>
                       <span className="text-xs font-semibold text-slate-500">
-                        {activeLetter.kind === 'vowel' ? 'Vogal' : 'Consoante'} · Letra{' '}
-                        {activeLetter.namePt}
+                        {activeLetter.kind === 'vowel'
+                          ? `Vogal ${activeLetter.namePt}`
+                          : `Consoante · Letra ${activeLetter.namePt}`}
                       </span>
                       <div className="mt-1 flex items-baseline gap-3">
                         <span
@@ -831,7 +832,10 @@ export default function App() {
                             { slow: slowMode, kind: 'phoneme' },
                           );
                         } else {
-                          speakSyllablePt(activeLetter.id, slowMode);
+                          speakPt(
+                            `Vogal ${activeLetter.speechNamePt || activeLetter.namePt}`,
+                            { slow: slowMode, kind: 'phoneme' },
+                          );
                         }
                       }}
                       className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800 transition-colors cursor-pointer shrink-0"

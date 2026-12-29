@@ -14,6 +14,28 @@ const IS_STATIC_DEPLOY =
   (typeof window !== 'undefined' && window.location.hostname.endsWith('.github.io'));
 let ttsEndpointUnavailable = IS_STATIC_DEPLOY;
 
+const ASSET_BASE = import.meta.env.BASE_URL.endsWith('/')
+  ? import.meta.env.BASE_URL
+  : `${import.meta.env.BASE_URL}/`;
+
+const STATIC_VOWEL_AUDIO: Record<'a' | 'e' | 'i' | 'o' | 'u', string> = {
+  a: `${ASSET_BASE}src/assets/audio/vogal_a.mp3`,
+  e: `${ASSET_BASE}src/assets/audio/vogal_e.mp3`,
+  i: `${ASSET_BASE}src/assets/audio/vogal_i.mp3`,
+  o: `${ASSET_BASE}src/assets/audio/vogal_o.mp3`,
+  u: `${ASSET_BASE}src/assets/audio/vogal_u.mp3`,
+};
+
+function resolveStaticVowelAudioUrl(text: string): string | null {
+  const match = text.trim().match(/^(?:vogal\s+)?([aeiouáéíóú])$/i);
+  if (!match) return null;
+  const base = match[1].toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  if (base === 'a' || base === 'e' || base === 'i' || base === 'o' || base === 'u') {
+    return STATIC_VOWEL_AUDIO[base];
+  }
+  return null;
+}
+
 export function setSoundEnabled(enabled: boolean): void {
   soundEnabled = enabled;
   if (!enabled) {
@@ -222,7 +244,7 @@ async function fetchPtTtsDataUri(
   if (ttsEndpointUnavailable) return null;
   const clean = text.trim();
   if (!clean) return null;
-  const cacheKey = `${kind}|${slow ? '1' : '0'}|${clean}`;
+  const cacheKey = `v3|${kind}|${slow ? '1' : '0'}|${clean}`;
 
   const cached = clientAudioCache.get(cacheKey);
   if (cached) return cached;
@@ -277,6 +299,7 @@ async function playPtAudio(
   slow: boolean,
   fallbackSegments?: string[],
   onEnd?: () => void,
+  useBrowserOnly = false,
 ): Promise<void> {
   if (!soundEnabled) {
     onEnd?.();
@@ -286,6 +309,41 @@ async function playPtAudio(
   stopAllSpeech();
   const myToken = playbackToken;
 
+  const staticVowelUrl = resolveStaticVowelAudioUrl(text);
+  if (staticVowelUrl && typeof Audio !== 'undefined') {
+    try {
+      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+      const audio = new Audio(staticVowelUrl);
+      audio.playbackRate = slow ? 0.85 : 1;
+      activeAudioEl = audio;
+      audio.onended = () => {
+        if (activeAudioEl === audio) activeAudioEl = null;
+        if (myToken === playbackToken) onEnd?.();
+      };
+      audio.onerror = () => {
+        if (activeAudioEl === audio) activeAudioEl = null;
+        if (myToken === playbackToken) onEnd?.();
+      };
+      await audio.play();
+      return;
+    } catch {
+      if (activeAudioEl) {
+        activeAudioEl.pause();
+        activeAudioEl.currentTime = 0;
+        activeAudioEl = null;
+      }
+      if (myToken === playbackToken) onEnd?.();
+      return;
+    }
+  }
+
+  if (useBrowserOnly) {
+    speakBrowserSequence(fallbackSegments || [text], slow, myToken, onEnd);
+    return;
+  }
+
   const dataUri = await fetchPtTtsDataUri(text, kind, slow);
   if (!soundEnabled || myToken !== playbackToken) {
     return;
@@ -293,31 +351,54 @@ async function playPtAudio(
 
   if (dataUri && typeof Audio !== 'undefined') {
     try {
+      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
       const audio = new Audio(dataUri);
       activeAudioEl = audio;
       audio.onended = () => {
         if (activeAudioEl === audio) activeAudioEl = null;
-        onEnd?.();
+        if (myToken === playbackToken) onEnd?.();
       };
       audio.onerror = () => {
         if (activeAudioEl === audio) activeAudioEl = null;
+        if (!soundEnabled || myToken !== playbackToken) return;
         speakBrowserSequence(fallbackSegments || [text], slow, myToken, onEnd);
       };
       await audio.play();
       return;
     } catch {
+      if (activeAudioEl) {
+        activeAudioEl.pause();
+        activeAudioEl.currentTime = 0;
+        activeAudioEl = null;
+      }
+      if (!soundEnabled || myToken !== playbackToken) return;
       // Fallback caso o autoplay seja restringido
     }
   }
 
+  if (!soundEnabled || myToken !== playbackToken) return;
+  if (activeAudioEl) {
+    activeAudioEl.pause();
+    activeAudioEl.currentTime = 0;
+    activeAudioEl = null;
+  }
   speakBrowserSequence(fallbackSegments || [text], slow, myToken, onEnd);
 }
 
 export function speakPt(
   text: string,
-  options?: { slow?: boolean; kind?: TtsKind; onEnd?: () => void },
+  options?: { slow?: boolean; kind?: TtsKind; onEnd?: () => void; useBrowserOnly?: boolean },
 ): void {
-  void playPtAudio(text, options?.kind ?? 'word', Boolean(options?.slow), [text], options?.onEnd);
+  void playPtAudio(
+    text,
+    options?.kind ?? 'word',
+    Boolean(options?.slow),
+    [text],
+    options?.onEnd,
+    Boolean(options?.useBrowserOnly),
+  );
 }
 
 export function speakSyllablePt(
@@ -325,6 +406,7 @@ export function speakSyllablePt(
   slow = false,
   variant: 'open' | 'closed' = 'open',
   exactSpeechOverride?: string,
+  useBrowserOnly = false,
 ): void {
   const clean = syllable.toLowerCase().trim();
   const phonics = PT_SYLLABLE_PHONICS[clean];
@@ -333,7 +415,7 @@ export function speakSyllablePt(
     : variant === 'closed' && phonics?.closedText
       ? phonics.closedText
       : (phonics?.openText ?? PT_SYLLABLE_SPEECH_MAP[clean] ?? clean);
-  void playPtAudio(spoken, 'syllable', slow, [spoken]);
+  void playPtAudio(spoken, 'syllable', slow, [spoken], undefined, useBrowserOnly);
 }
 
 export function speakWordBySyllablesPt(

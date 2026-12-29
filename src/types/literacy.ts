@@ -19,6 +19,7 @@ export type SvgIllustrationId =
   | 'papa'
   | 'pe'
   | 'pula'
+  | 'puma'
   | 'tatu'
   | 'tomate'
   | 'tapete'
