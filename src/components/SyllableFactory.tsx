@@ -125,19 +125,12 @@ export const SyllableFactory: React.FC<SyllableFactoryProps> = ({
               </div>
             </div>
 
-            {/* Sons aberto e fechado para vogais E e O em Português de Portugal */}
+            {/* Leitura fónica da sílaba em Português de Portugal */}
             {phonics && (
               <div className="mt-4 flex flex-wrap items-center justify-between gap-3 px-4 py-3 rounded-xl bg-sky-50 border border-sky-200">
                 <div className="text-xs text-slate-700">
                   <span className="font-semibold text-slate-900">Leitura fónica:</span>{' '}
                   <span className="font-mono-num text-sky-800">{phonics.ipa}</span>
-                  {phonics.closedIpa && (
-                    <>
-                      <span className="mx-1.5 text-slate-400">·</span>
-                      <span>fechado:</span>{' '}
-                      <span className="font-mono-num text-sky-800">{phonics.closedIpa}</span>
-                    </>
-                  )}
                 </div>
 
                 <div className="flex items-center gap-2">
@@ -150,21 +143,8 @@ export const SyllableFactory: React.FC<SyllableFactoryProps> = ({
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-sky-300 text-xs font-semibold text-sky-900 hover:bg-sky-100 transition-colors cursor-pointer"
                   >
                     <Volume2 className="w-3.5 h-3.5 text-sky-600" />
-                    Som aberto: {phonics.openText}
+                    Ouvir som: {phonics.openText}
                   </button>
-                  {phonics.closedText && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        playChime('tap');
-                        speakSyllablePt(combined, slowMode, 'closed');
-                      }}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-slate-300 text-xs font-semibold text-slate-800 hover:bg-slate-100 transition-colors cursor-pointer"
-                    >
-                      <Volume2 className="w-3.5 h-3.5 text-slate-600" />
-                      Som fechado: {phonics.closedText}
-                    </button>
-                  )}
                 </div>
               </div>
             )}
@@ -272,23 +252,31 @@ export const SyllableFactory: React.FC<SyllableFactoryProps> = ({
                       <WordIllustration id={item.svgId} className="w-10 h-10" />
                     </div>
                     <div>
-                      <div className="font-display text-xl font-bold text-slate-900">
-                        {item.syllables.map((s, idx) => (
-                          <span key={idx}>
-                            <span
-                              className={
-                                normalizeSyllable(s).startsWith(normalizeSyllable(combined))
-                                  ? 'text-sky-700 underline decoration-2 underline-offset-4'
-                                  : ''
-                              }
-                            >
-                              {s}
+                      <div className="font-display text-xl font-bold text-slate-900 inline-flex flex-wrap items-baseline gap-1">
+                        <span>
+                          {item.syllables.map((s, idx) => (
+                            <span key={idx}>
+                              <span
+                                className={
+                                  normalizeSyllable(s).startsWith(normalizeSyllable(combined))
+                                    ? 'text-sky-700 underline decoration-2 underline-offset-4'
+                                    : ''
+                                }
+                              >
+                                {s}
+                              </span>
+                              {idx < item.syllables.length - 1 && (
+                                <span className="text-slate-400 mx-1">·</span>
+                              )}
                             </span>
-                            {idx < item.syllables.length - 1 && (
-                              <span className="text-slate-400 mx-1">·</span>
-                            )}
-                          </span>
-                        ))}
+                          ))}
+                        </span>
+                        {item.syllables.length > 1 && (
+                          <>
+                            <span className="text-slate-400 font-normal text-base mx-1" aria-hidden="true">→</span>
+                            <span className="text-slate-900 font-extrabold">{item.word}</span>
+                          </>
+                        )}
                       </div>
                       <p className="text-xs text-slate-600 mt-0.5">{item.sentence}</p>
                     </div>

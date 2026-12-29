@@ -7,7 +7,12 @@ import {
   SYLLABLE_BUILDER_WORDS,
 } from '../data/ptPtCurriculum';
 import { LetterId, PracticeMode, WordItem } from '../types/literacy';
-import { playChime, speakPt, speakSyllablePt } from '../utils/soundEngine';
+import {
+  playChime,
+  speakPt,
+  speakSyllablePt,
+  speakWordBySyllablesPt,
+} from '../utils/soundEngine';
 import { WordIllustration } from './WordIllustration';
 
 interface ReadingGamesProps {
@@ -19,6 +24,8 @@ interface ReadingGamesProps {
     totalQuestions: number,
     correctLetters: LetterId[],
   ) => void;
+  onCorrectReading?: (label: string) => void;
+  onIncorrectAttempt?: () => void;
 }
 
 type GameMode = 'listen_pick' | 'build_word';
@@ -32,7 +39,12 @@ function shuffleArray<T>(items: T[]): T[] {
   return copy;
 }
 
-export const ReadingGames: React.FC<ReadingGamesProps> = ({ slowMode, onRoundFinished }) => {
+export const ReadingGames: React.FC<ReadingGamesProps> = ({
+  slowMode,
+  onRoundFinished,
+  onCorrectReading,
+  onIncorrectAttempt,
+}) => {
   const [gameMode, setGameMode] = useState<GameMode>('listen_pick');
   const [filterLetter, setFilterLetter] = useState<LetterId | 'all'>('all');
   const [roundSeed, setRoundSeed] = useState(0);
@@ -130,19 +142,35 @@ export const ReadingGames: React.FC<ReadingGamesProps> = ({ slowMode, onRoundFin
 
     if (isCorrect) {
       playChime('success');
-      speakPt(option.speechText, { slow: slowMode });
+      speakWordBySyllablesPt(
+        option.syllables,
+        option.speechText,
+        slowMode,
+        option.syllableSpeech,
+      );
       const nextScore = score + 1;
       const nextLetters = [...correctLetters, currentListen.target.focusLetter];
       setScore(nextScore);
       setCorrectLetters(nextLetters);
-      setFeedback({ status: 'correct', message: `Correto: "${option.word}".` });
+      setFeedback({
+        status: 'correct',
+        message:
+          option.syllables.length > 1
+            ? `Correto: "${option.syllables.join(' · ')} → ${option.word}".`
+            : `Correto: "${option.word}".`,
+      });
+      onCorrectReading?.(option.word);
       advanceOrFinish(nextScore, nextLetters);
     } else {
       playChime('tryAgain');
+      onIncorrectAttempt?.();
       speakPt(`Esta palavra é ${option.speechText}. Tenta outra vez!`, { slow: slowMode });
       setFeedback({
         status: 'wrong',
-        message: `Esta é "${option.word}". Ouve novamente a palavra certa.`,
+        message:
+          option.syllables.length > 1
+            ? `Esta é "${option.syllables.join(' · ')} → ${option.word}". Ouve novamente a palavra certa.`
+            : `Esta é "${option.word}". Ouve novamente a palavra certa.`,
       });
       setTimeout(() => {
         setFeedback(null);
@@ -166,7 +194,12 @@ export const ReadingGames: React.FC<ReadingGamesProps> = ({ slowMode, onRoundFin
       if (builtWord === expectedWord) {
         playChime('success');
         setTimeout(() => {
-          speakPt(currentBuilder.target.speechText, { slow: slowMode });
+          speakWordBySyllablesPt(
+            currentBuilder.target.syllables,
+            currentBuilder.target.speechText,
+            slowMode,
+            currentBuilder.target.syllableSpeech,
+          );
         }, 220);
         const nextScore = score + 1;
         const nextLetters = [...correctLetters, currentBuilder.target.focusLetter];
@@ -174,11 +207,16 @@ export const ReadingGames: React.FC<ReadingGamesProps> = ({ slowMode, onRoundFin
         setCorrectLetters(nextLetters);
         setFeedback({
           status: 'correct',
-          message: `Correto: "${currentBuilder.target.word}".`,
+          message:
+            currentBuilder.target.syllables.length > 1
+              ? `Correto: "${currentBuilder.target.syllables.join(' · ')} → ${currentBuilder.target.word}".`
+              : `Correto: "${currentBuilder.target.word}".`,
         });
+        onCorrectReading?.(currentBuilder.target.word);
         advanceOrFinish(nextScore, nextLetters);
       } else {
         playChime('tryAgain');
+        onIncorrectAttempt?.();
         setFeedback({
           status: 'wrong',
           message: 'Quase! Toca em "Limpar" e tenta juntar as sílabas pela ordem certa.',
@@ -305,7 +343,12 @@ export const ReadingGames: React.FC<ReadingGamesProps> = ({ slowMode, onRoundFin
                 type="button"
                 onClick={() => {
                   playChime('tap');
-                  speakPt(currentListen.target.speechText, { slow: slowMode });
+                  speakWordBySyllablesPt(
+                    currentListen.target.syllables,
+                    currentListen.target.speechText,
+                    slowMode,
+                    currentListen.target.syllableSpeech,
+                  );
                 }}
                 className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-sky-600 text-white text-sm font-semibold hover:bg-sky-700 transition-colors cursor-pointer"
               >
@@ -334,11 +377,13 @@ export const ReadingGames: React.FC<ReadingGamesProps> = ({ slowMode, onRoundFin
                   <div className="w-24 h-24 rounded-xl bg-white border border-slate-200 flex items-center justify-center mb-3">
                     <WordIllustration id={opt.svgId} className="w-20 h-20" />
                   </div>
-                  <span className="font-display text-2xl font-bold text-slate-900">
+                  {opt.syllables.length > 1 && (
+                    <span className="text-base font-display font-bold text-sky-700 mb-0.5">
+                      {opt.syllables.join(' · ')}
+                    </span>
+                  )}
+                  <span className="font-display text-2xl font-extrabold text-slate-900">
                     {opt.word}
-                  </span>
-                  <span className="text-xs text-slate-500 mt-1">
-                    {opt.syllables.join(' · ')}
                   </span>
                 </button>
               ))}
@@ -378,7 +423,12 @@ export const ReadingGames: React.FC<ReadingGamesProps> = ({ slowMode, onRoundFin
                 type="button"
                 onClick={() => {
                   playChime('tap');
-                  speakPt(currentBuilder.target.speechText, { slow: slowMode });
+                  speakWordBySyllablesPt(
+                    currentBuilder.target.syllables,
+                    currentBuilder.target.speechText,
+                    slowMode,
+                    currentBuilder.target.syllableSpeech,
+                  );
                 }}
                 className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-sky-600 text-white text-sm font-semibold hover:bg-sky-700 transition-colors cursor-pointer"
               >

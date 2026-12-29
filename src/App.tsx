@@ -3,8 +3,10 @@ import { onAuthStateChanged, User } from 'firebase/auth';
 import {
   CheckCircle2,
   Ear,
+  Flame,
   Sparkles,
   Star,
+  Trophy,
   Volume2,
   VolumeX,
 } from 'lucide-react';
@@ -51,11 +53,48 @@ import { WordIllustration } from './components/WordIllustration';
 type ActiveSection = 'explore' | 'syllables' | 'games' | 'progress';
 
 const LOCAL_STORAGE_KEY = 'silaba_viva_local_v1';
+const BONUS_STORAGE_KEY = 'silaba_viva_bonus_v1';
 
 interface LocalProgressState {
   stars: number;
   wordsCount: number;
   letterProgress: Record<string, LetterProgress>;
+}
+
+interface BonusState {
+  points: number;
+  streak: number;
+  bestStreak: number;
+}
+
+interface BonusToast {
+  id: number;
+  points: number;
+  detail: string;
+  streakBonus: boolean;
+}
+
+function loadBonusState(): BonusState {
+  try {
+    const raw = localStorage.getItem(BONUS_STORAGE_KEY);
+    if (!raw) return { points: 0, streak: 0, bestStreak: 0 };
+    const parsed = JSON.parse(raw) as Partial<BonusState>;
+    return {
+      points: typeof parsed.points === 'number' ? parsed.points : 0,
+      streak: typeof parsed.streak === 'number' ? parsed.streak : 0,
+      bestStreak: typeof parsed.bestStreak === 'number' ? parsed.bestStreak : 0,
+    };
+  } catch {
+    return { points: 0, streak: 0, bestStreak: 0 };
+  }
+}
+
+function saveBonusState(state: BonusState): void {
+  try {
+    localStorage.setItem(BONUS_STORAGE_KEY, JSON.stringify(state));
+  } catch {
+    // Ignorar erros de armazenamento local
+  }
 }
 
 function loadLocalProgress(): LocalProgressState {
@@ -117,7 +156,23 @@ export default function App() {
   const [localWordsCount, setLocalWordsCount] = useState<number>(
     () => loadLocalProgress().wordsCount,
   );
+  const [bonusState, setBonusState] = useState<BonusState>(() => loadBonusState());
+  const bonusStateRef = useRef<BonusState>(bonusState);
+  const [bonusToast, setBonusToast] = useState<BonusToast | null>(null);
+  const bonusToastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [authNotice, setAuthNotice] = useState<string | null>(null);
+
+  useEffect(() => {
+    bonusStateRef.current = bonusState;
+  }, [bonusState]);
+
+  useEffect(() => {
+    return () => {
+      if (bonusToastTimerRef.current) {
+        clearTimeout(bonusToastTimerRef.current);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
@@ -271,6 +326,62 @@ export default function App() {
     [authReady, localStars, localWordsCount, profile, remoteLettersPresent, user],
   );
 
+  const showBonusToast = useCallback((points: number, detail: string, streakBonus: boolean) => {
+    if (bonusToastTimerRef.current) {
+      clearTimeout(bonusToastTimerRef.current);
+    }
+    setBonusToast({ id: Date.now(), points, detail, streakBonus });
+    bonusToastTimerRef.current = setTimeout(() => {
+      setBonusToast(null);
+    }, 2400);
+  }, []);
+
+  const awardBonus = useCallback(
+    (basePoints: number, label: string, countStreak: boolean) => {
+      const prev = bonusStateRef.current;
+      const nextStreak = countStreak ? prev.streak + 1 : prev.streak;
+      const streakBonus = countStreak && nextStreak > 0 && nextStreak % 3 === 0;
+      const totalAdd = basePoints + (streakBonus ? 15 : 0);
+      const next: BonusState = {
+        points: prev.points + totalAdd,
+        streak: nextStreak,
+        bestStreak: Math.max(prev.bestStreak, nextStreak),
+      };
+      bonusStateRef.current = next;
+      saveBonusState(next);
+      setBonusState(next);
+
+      if (streakBonus) {
+        playChime('star');
+        void persistProgressUpdate(letterProgress, 1, 0);
+        showBonusToast(
+          totalAdd,
+          `Bónus de série (${nextStreak} seguidas) · +1 estrela`,
+          true,
+        );
+      } else {
+        showBonusToast(basePoints, label, false);
+      }
+    },
+    [letterProgress, persistProgressUpdate, showBonusToast],
+  );
+
+  const resetBonusStreak = useCallback(() => {
+    const prev = bonusStateRef.current;
+    if (prev.streak === 0) return;
+    const next: BonusState = { ...prev, streak: 0 };
+    bonusStateRef.current = next;
+    saveBonusState(next);
+    setBonusState(next);
+  }, []);
+
+  const handleCorrectReadingBonus = useCallback(
+    (wordLabel: string) => {
+      awardBonus(10, `Leitura correta: "${wordLabel}"`, true);
+    },
+    [awardBonus],
+  );
+
   const handleWordExplored = useCallback(
     (letterId: LetterId, wordId: string, syllable: string) => {
       const current: LetterProgress = letterProgress[letterId] || {
@@ -307,8 +418,11 @@ export default function App() {
 
       const updatedMap = { ...letterProgress, [letterId]: updatedDoc };
       void persistProgressUpdate(updatedMap, starDelta, isNewWord ? 1 : 0, letterId);
+      if (isNewWord) {
+        awardBonus(5, 'Nova palavra lida', false);
+      }
     },
-    [letterProgress, persistProgressUpdate, user],
+    [awardBonus, letterProgress, persistProgressUpdate, user],
   );
 
   const handleSyllablePracticed = useCallback(
@@ -517,11 +631,27 @@ export default function App() {
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
-            <div className="flex items-center gap-1.5 text-sm font-semibold text-slate-800 mr-2">
+            <div className="flex items-center gap-1.5 text-sm font-semibold text-slate-800">
               <Star className="w-4 h-4 text-amber-500 fill-amber-400" />
               <span className="font-mono-num">{displayedStars}</span>
               <span className="text-slate-500 font-normal">estrelas</span>
             </div>
+
+            <div className="flex items-center gap-1.5 text-sm font-semibold text-slate-800">
+              <Trophy className="w-4 h-4 text-emerald-600" />
+              <span className="font-mono-num">{bonusState.points}</span>
+              <span className="text-slate-500 font-normal">pts</span>
+            </div>
+
+            {bonusState.streak >= 2 && (
+              <div
+                className="flex items-center gap-1 text-sm font-semibold text-amber-700 mr-1"
+                title="Leituras corretas seguidas"
+              >
+                <Flame className="w-4 h-4 text-amber-500 fill-amber-400" />
+                <span className="font-mono-num">{bonusState.streak}</span>
+              </div>
+            )}
 
             <button
               type="button"
@@ -582,7 +712,7 @@ export default function App() {
                   Aprende a ler com sons e imagens interativas
                 </h1>
                 <p className="mt-2.5 text-base text-slate-600">
-                  Escolhe uma vogal ou uma das cinco consoantes iniciais para ouvir o seu som, explorar a ilustração e ler as primeiras palavras.
+                  Escolhe uma vogal ou uma das cinco consoantes iniciais para ouvir o seu som, explorar a ilustração e ler as primeiras palavras e frases.
                 </p>
               </div>
 
@@ -667,6 +797,8 @@ export default function App() {
                   onWordExplored={(wordId, syl) =>
                     handleWordExplored(activeLetter.id, wordId, syl)
                   }
+                  onCorrectReading={handleCorrectReadingBonus}
+                  onIncorrectAttempt={resetBonusStreak}
                 />
               </div>
 
@@ -821,8 +953,14 @@ export default function App() {
                             </div>
                             <div>
                               <div className="flex items-center gap-2">
-                                <span className="font-display text-lg font-bold text-slate-900">
-                                  {item.syllables.join(' · ')}
+                                <span className="font-display text-lg font-bold text-slate-900 inline-flex flex-wrap items-baseline gap-1.5">
+                                  <span>{item.syllables.join(' · ')}</span>
+                                  {item.syllables.length > 1 && (
+                                    <>
+                                      <span className="text-slate-400 font-normal text-sm" aria-hidden="true">→</span>
+                                      <span className="text-sky-700">{item.word}</span>
+                                    </>
+                                  )}
                                 </span>
                                 {isDone && (
                                   <CheckCircle2
@@ -856,6 +994,8 @@ export default function App() {
           <ReadingGames
             slowMode={slowMode}
             onRoundFinished={handleRoundFinished}
+            onCorrectReading={handleCorrectReadingBonus}
+            onIncorrectAttempt={resetBonusStreak}
           />
         )}
 
@@ -867,6 +1007,8 @@ export default function App() {
             sessions={sessions}
             localStars={localStars}
             localWordsCount={localWordsCount}
+            bonusPoints={bonusState.points}
+            bestStreak={bonusState.bestStreak}
             onSignIn={handleSignIn}
             onSignOut={handleSignOut}
             onUpdateProfile={async (name, color) => {
@@ -912,6 +1054,28 @@ export default function App() {
           </div>
         </div>
       </footer>
+
+      {bonusToast && (
+        <div
+          key={bonusToast.id}
+          role="status"
+          aria-live="polite"
+          className={`fixed bottom-5 right-5 z-50 pointer-events-none px-4 py-3 rounded-xl shadow-lg border flex items-center gap-2.5 text-sm font-semibold ${
+            bonusToast.streakBonus
+              ? 'bg-amber-50 border-amber-300 text-amber-900'
+              : 'bg-emerald-50 border-emerald-300 text-emerald-900'
+          }`}
+        >
+          {bonusToast.streakBonus ? (
+            <Flame className="w-4 h-4 text-amber-500 fill-amber-400 shrink-0" />
+          ) : (
+            <Trophy className="w-4 h-4 text-emerald-600 shrink-0" />
+          )}
+          <span className="font-mono-num">+{bonusToast.points} pts</span>
+          <span aria-hidden="true" className="opacity-50">·</span>
+          <span>{bonusToast.detail}</span>
+        </div>
+      )}
     </div>
   );
 }

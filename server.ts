@@ -68,7 +68,7 @@ function buildStylePrompt(kind: string, slow: boolean, rawText = ''): string {
       strictRule +
       'Pronuncia apenas a sílaba isolada com dicção fónica perfeita de Portugal: ' +
       'consoantes T e D dentais puros (nunca pronuncies tchi nem dji como no Brasil), ' +
-      'respeita exatamente os acentos agudos (vogal aberta) e circunflexos (vogal fechada). ' +
+      'respeita exatamente os acentos agudos (vogal aberta). ' +
       speedPart
     );
   }
@@ -77,7 +77,7 @@ function buildStylePrompt(kind: string, slow: boolean, rawText = ''): string {
     return (
       'Professora portuguesa do 1.º ano de Lisboa, Portugal (Português Europeu, pt-PT). ' +
       strictRule +
-      'Pronuncia apenas o nome e o som da letra à portuguesa (pê, tê, éle, dê, éme) com doçura e nitidez. ' +
+      'Pronuncia apenas o nome e o som da letra à portuguesa (pe, te, éle, de, éme) com doçura e nitidez. ' +
       speedPart
     );
   }

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Award, BookOpen, CheckCircle2, Cloud, LogOut, Star } from 'lucide-react';
+import { Award, BookOpen, CheckCircle2, Cloud, LogOut, Star, Trophy } from 'lucide-react';
 import { User } from 'firebase/auth';
 import { ALL_LETTER_IDS, LETTERS_CURRICULUM } from '../data/ptPtCurriculum';
 import {
@@ -17,6 +17,8 @@ interface ProgressPanelProps {
   sessions: PracticeSession[];
   localStars: number;
   localWordsCount: number;
+  bonusPoints: number;
+  bestStreak: number;
   onSignIn: () => void;
   onSignOut: () => void;
   onUpdateProfile: (displayName: string, avatarColor: AvatarColor) => Promise<void>;
@@ -45,6 +47,8 @@ export const ProgressPanel: React.FC<ProgressPanelProps> = ({
   sessions,
   localStars,
   localWordsCount,
+  bonusPoints,
+  bestStreak,
   onSignIn,
   onSignOut,
   onUpdateProfile,
@@ -85,7 +89,20 @@ export const ProgressPanel: React.FC<ProgressPanelProps> = ({
   return (
     <div className="space-y-8">
       {/* Resumo de Progresso */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div className="bg-white border border-slate-200 rounded-2xl p-6">
+          <div className="flex items-center justify-between">
+            <span className="text-sm font-medium text-slate-600">Pontos de Bónus</span>
+            <Trophy className="w-5 h-5 text-amber-500" />
+          </div>
+          <p className="mt-3 text-3xl font-display font-bold text-slate-900 font-mono-num">
+            {bonusPoints}
+          </p>
+          <p className="mt-1 text-xs text-slate-500">
+            +10 pts por leitura correta · Melhor série: {bestStreak}
+          </p>
+        </div>
+
         <div className="bg-white border border-slate-200 rounded-2xl p-6">
           <div className="flex items-center justify-between">
             <span className="text-sm font-medium text-slate-600">Estrelas Conquistadas</span>
@@ -95,7 +112,7 @@ export const ProgressPanel: React.FC<ProgressPanelProps> = ({
             {totalStars}
           </p>
           <p className="mt-1 text-xs text-slate-500">
-            Ganha estrelas ao explorar palavras e acertar nos jogos.
+            Ganha estrelas em cada 3 leituras seguidas e nos jogos.
           </p>
         </div>
 

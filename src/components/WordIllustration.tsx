@@ -1,6 +1,11 @@
 import React from 'react';
 import { SvgIllustrationId } from '../types/literacy';
 
+const ASSET_BASE = import.meta.env.BASE_URL.endsWith('/')
+  ? import.meta.env.BASE_URL
+  : `${import.meta.env.BASE_URL}/`;
+const PE_ILLUSTRATION_URL = `${ASSET_BASE}src/assets/images/palavra_pe_ilustracao_1798557277243.jpg`;
+
 interface WordIllustrationProps {
   id: SvgIllustrationId;
   className?: string;
@@ -111,9 +116,12 @@ export const WordIllustration: React.FC<WordIllustrationProps> = ({ id, classNam
       );
     case 'pe':
       return (
-        <svg viewBox="0 0 80 80" className={className} aria-hidden="true">
-          <path d="M28 16v28c0 8-8 14-8 20 0 4 4 6 10 6h24c5 0 8-3 8-7s-4-7-10-7H42V16H28z" fill="#FDBA74" stroke="#7C2D12" strokeWidth="2.5" strokeLinejoin="round" />
-        </svg>
+        <img
+          src={PE_ILLUSTRATION_URL}
+          alt="Ilustração de um pé"
+          draggable={false}
+          className={`${className} object-contain rounded-md mix-blend-multiply`}
+        />
       );
     case 'tatu':
       return (

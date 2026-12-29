@@ -21,6 +21,8 @@ interface InteractiveSceneProps {
   slowMode: boolean;
   exploredWords: string[];
   onWordExplored: (wordId: string, syllable: string) => void;
+  onCorrectReading?: (label: string) => void;
+  onIncorrectAttempt?: () => void;
 }
 
 interface ActiveDragState {
@@ -41,6 +43,8 @@ export const InteractiveScene: React.FC<InteractiveSceneProps> = ({
   slowMode,
   exploredWords,
   onWordExplored,
+  onCorrectReading,
+  onIncorrectAttempt,
 }) => {
   const sceneRef = useRef<HTMLDivElement | null>(null);
   const [activeHotspot, setActiveHotspot] = useState<SceneHotspot | null>(
@@ -109,20 +113,25 @@ export const InteractiveScene: React.FC<InteractiveSceneProps> = ({
 
   const attemptPlaceWord = (wordSpot: SceneHotspot, targetSpot: SceneHotspot) => {
     if (wordSpot.wordId === targetSpot.wordId) {
+      const alreadyPlaced = placedWordIds.includes(wordSpot.wordId);
       setPlacedWordIds((prev) =>
         prev.includes(wordSpot.wordId) ? prev : [...prev, wordSpot.wordId],
       );
       setActiveHotspot(wordSpot);
       playChime('success');
-      speakPt(wordSpot.speechText, { slow: slowMode });
+      playWordReading(wordSpot);
       setFeedback({
         tone: 'success',
         text: `"${wordSpot.label}" colocada no sítio certo.`,
       });
+      if (!alreadyPlaced) {
+        onCorrectReading?.(wordSpot.label);
+      }
       return true;
     }
 
     playChime('tryAgain');
+    onIncorrectAttempt?.();
     setFeedback({
       tone: 'warn',
       text: `Quase! Procura onde está "${wordSpot.label}" na imagem.`,
@@ -410,7 +419,21 @@ export const InteractiveScene: React.FC<InteractiveSceneProps> = ({
                   ) : (
                     <span className="font-mono-num text-xs opacity-75">{idx + 1}.</span>
                   )}
-                  <span className="whitespace-nowrap">{spot.label}</span>
+                  <span className="whitespace-nowrap">
+                    {(() => {
+                      const wordObj = findWordForSpot(spot);
+                      if (wordObj && wordObj.syllables.length > 1) {
+                        return (
+                          <>
+                            <span className="opacity-90">{wordObj.syllables.join(' · ')}</span>
+                            <span className="mx-1 opacity-60 font-normal" aria-hidden="true">→</span>
+                            <span>{wordObj.word}</span>
+                          </>
+                        );
+                      }
+                      return spot.label;
+                    })()}
+                  </span>
                 </button>
               );
             })}
@@ -492,38 +515,56 @@ export const InteractiveScene: React.FC<InteractiveSceneProps> = ({
 
                 <div className="mt-1.5 flex flex-wrap items-center gap-2">
                   {matchedWord ? (
-                    matchedWord.syllables.map((syl, index) => {
-                      const isHighlighted = index === highlightIdx;
-                      const isStressed =
-                        matchedWord.syllables.length > 1 &&
-                        index === (matchedWord.stressIndex ?? 0);
-                      const spokenSyl = matchedWord.syllableSpeech?.[index];
+                    <>
+                      {matchedWord.syllables.map((syl, index) => {
+                        const isHighlighted = index === highlightIdx;
+                        const isStressed =
+                          matchedWord.syllables.length > 1 &&
+                          index === (matchedWord.stressIndex ?? 0);
+                        const spokenSyl = matchedWord.syllableSpeech?.[index];
 
-                      return (
-                        <button
-                          key={`${matchedWord.id}-${index}`}
-                          type="button"
-                          onClick={() => {
-                            playChime('tap');
-                            speakSyllablePt(syl, slowMode, 'open', spokenSyl);
-                          }}
-                          title={
-                            isStressed
-                              ? `Sílaba tónica (lê-se "${spokenSyl || syl}")`
-                              : `Ouvir sílaba (lê-se "${spokenSyl || syl}")`
-                          }
-                          className={`relative px-3 py-1.5 rounded-lg text-lg font-display font-bold border transition-colors cursor-pointer ${
-                            isHighlighted
-                              ? 'bg-sky-600 text-white border-sky-600 hover:bg-sky-700'
-                              : isStressed
-                                ? 'bg-amber-50 text-slate-900 border-amber-400 hover:bg-amber-100'
-                                : 'bg-white text-slate-900 border-slate-300 hover:bg-slate-100'
-                          }`}
-                        >
-                          {syl}
-                        </button>
-                      );
-                    })
+                        return (
+                          <button
+                            key={`${matchedWord.id}-${index}`}
+                            type="button"
+                            onClick={() => {
+                              playChime('tap');
+                              speakSyllablePt(syl, slowMode, 'open', spokenSyl);
+                            }}
+                            title={
+                              isStressed
+                                ? `Sílaba tónica (lê-se "${spokenSyl || syl}")`
+                                : `Ouvir sílaba (lê-se "${spokenSyl || syl}")`
+                            }
+                            className={`relative px-3 py-1.5 rounded-lg text-lg font-display font-bold border transition-colors cursor-pointer ${
+                              isHighlighted
+                                ? 'bg-sky-600 text-white border-sky-600 hover:bg-sky-700'
+                                : isStressed
+                                  ? 'bg-amber-50 text-slate-900 border-amber-400 hover:bg-amber-100'
+                                  : 'bg-white text-slate-900 border-slate-300 hover:bg-slate-100'
+                            }`}
+                          >
+                            {syl}
+                          </button>
+                        );
+                      })}
+                      {matchedWord.syllables.length > 1 && (
+                        <>
+                          <span className="text-slate-400 font-bold text-lg px-0.5" aria-hidden="true">→</span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              playChime('tap');
+                              speakPt(matchedWord.speechText, { slow: slowMode });
+                            }}
+                            title={`Ouvir a palavra "${matchedWord.word}"`}
+                            className="px-3.5 py-1.5 rounded-lg text-lg font-display font-extrabold bg-slate-900 text-white border border-slate-900 hover:bg-slate-800 transition-colors cursor-pointer"
+                          >
+                            {matchedWord.word}
+                          </button>
+                        </>
+                      )}
+                    </>
                   ) : (
                     <span className="text-xl font-display font-bold text-slate-900">
                       {activeHotspot.label}
@@ -561,7 +602,7 @@ export const InteractiveScene: React.FC<InteractiveSceneProps> = ({
               className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-sky-600 text-white text-sm font-semibold hover:bg-sky-700 transition-colors cursor-pointer whitespace-nowrap shrink-0"
             >
               <Volume2 className="w-4 h-4" />
-              Ouvir por sílabas
+              Ouvir sílabas e palavra
             </button>
           </div>
         )}
